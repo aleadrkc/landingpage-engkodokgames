@@ -1,18 +1,22 @@
-import { MetadataRoute } from "next";
-import data from "@/lib/cloned-pages.json";
-
-const BASE_URL = "https://demolandingengkodoggames.z48.web.core.windows.net";
-const LAST_MOD = new Date("2026-07-02");
+import type { MetadataRoute } from "next";
+import { SITE_URL, events, mainPages } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const pages: { path: string; slug: string }[] = data.pages;
+const LAST_MOD = new Date("2026-12-09");
 
-  return pages.map((page) => ({
-    url: `${BASE_URL}${page.path}`,
+export default function sitemap(): MetadataRoute.Sitemap {
+  const main = mainPages.map((key) => ({
+    url: `${SITE_URL}/${key ? `${key}/` : ""}`,
     lastModified: LAST_MOD,
-    changeFrequency: page.path === "/" ? "daily" : "weekly",
-    priority: page.path === "/" ? 1.0 : 0.7,
+    changeFrequency: key === "" ? ("weekly" as const) : ("monthly" as const),
+    priority: key === "" ? 1 : 0.8,
   }));
+  const archive = events.map((e) => ({
+    url: `${SITE_URL}${e.path}`,
+    lastModified: LAST_MOD,
+    changeFrequency: "yearly" as const,
+    priority: 0.3,
+  }));
+  return [...main, ...archive];
 }
