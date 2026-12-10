@@ -1,0 +1,145 @@
+name: Deploy STAGING to Azure Blob Static Website ($web)
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging-azure-blob-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (Next.js static export -> out/)
+        run: npm run build
+
+      # Pattern copied from ksatriamitra / Jommain-LandingPage flow:
+      # 1) upload immutable assets to /releases/<releaseId>/...
+      # 2) rewrite HTML to point to the release path
+      # 3) upload HTML LAST to root
+      - name: Upload to Azure Blob Static Website (release folder + HTML last)
+        env:
+          AZURE_STORAGE_ACCOUNT: ${{ secrets.EGL_STG_AZURE_STORAGE_ACCOUNT }}
+          AZURE_STORAGE_CONTAINER: ${{ secrets.EGL_STG_AZURE_STORAGE_CONTAINER }} # must be $web
+          AZURE_STORAGE_SAS: ${{ secrets.EGL_STG_AZURE_STORAGE_SAS }}
+          AZURE_RELEASE_PREFIX: ${{ secrets.EGL_STG_AZURE_RELEASE_PREFIX }} # optional, default releases
+        run: |
+          set -euo pipefail
+
+          if [ ! -d out ]; then
+            echo "out/ not found" >&2
+            exit 1
+          fi
+
+          if [ -z "${AZURE_STORAGE_ACCOUNT:-}" ] || [ -z "${AZURE_STORAGE_CONTAINER:-}" ]; then
+            echo "Missing storage account/container secrets." >&2
+            exit 1
+          fi
+
+          SAS="${AZURE_STORAGE_SAS:-}"
+          if [ -z "${SAS}" ]; then
+            echo "AZURE_STORAGE_SAS is empty. Set EGL_STG_AZURE_STORAGE_SAS in GitHub Secrets." >&2
+            exit 1
+          fi
+          if [ "${SAS:0:1}" != "?" ]; then SAS="?${SAS}"; fi
+
+          TS="$(date -u +%Y%m%d-%H%M%S)"
+          SHA="${GITHUB_SHA::7}"
+          RELEASE_ID="${TS}-${SHA}"
+
+          RP="${AZURE_RELEASE_PREFIX:-releases}"
+          RP="${RP#/}"
+          if [ -n "$RP" ] && [ "${RP%/}" = "$RP" ]; then RP="$RP/"; fi
+
+          BASE_URL="https://${AZURE_STORAGE_ACCOUNT}.blob.core.windows.net/${AZURE_STORAGE_CONTAINER}"
+          REL_PATH="${RP}${RELEASE_ID}/"
+
+          echo "Release: ${RELEASE_ID}"
+          echo "Container: ${AZURE_STORAGE_CONTAINER}"
+
+          curl -fsSL https://aka.ms/downloadazcopy-v10-linux | tar -xz --strip-components=1 --wildcards '*/azcopy'
+
+          STAGE="${RUNNER_TEMP}/stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -R out/. "$STAGE/"
+
+          # Upload immutable assets first (release folder)
+          if [ -d "$STAGE/_next" ]; then
+            ./azcopy sync "$STAGE/_next" "${BASE_URL}/${REL_PATH}_next/${SAS}" --recursive=true
+
+            # Also upload root /_next for runtime public-image paths (e.g. /_next/image/*)
+            ./azcopy sync "$STAGE/_next" "${BASE_URL}/_next/${SAS}" --recursive=true --delete-destination=true
+          fi
+
+          # Keep compatibility if project ever outputs a top-level assets folder
+          if [ -d "$STAGE/assets" ]; then
+            ./azcopy sync "$STAGE/assets" "${BASE_URL}/${REL_PATH}assets/${SAS}" --recursive=true
+            ./azcopy sync "$STAGE/assets" "${BASE_URL}/assets/${SAS}" --recursive=true --delete-destination=true
+          fi
+
+          export STAGE REL_PATH
+          python3 - <<'PY'
+          import os, re
+
+          stage = os.environ['STAGE']
+          rel_path = os.environ['REL_PATH']
+          prefix = '/' + rel_path
+
+          def rewrite_file(path):
+              with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+                  s = f.read()
+
+              # absolute refs
+              s = re.sub(r'"/_next/', '"' + prefix + '_next/', s)
+              s = re.sub(r"'/_next/", "'" + prefix + "_next/", s)
+              s = re.sub(r'"/assets/', '"' + prefix + 'assets/', s)
+              s = re.sub(r"'/assets/", "'" + prefix + "assets/", s)
+
+              # relative refs
+              s = re.sub(r'"_next/', '"' + prefix + '_next/', s)
+              s = re.sub(r"'_next/", "'" + prefix + "_next/", s)
+              s = re.sub(r'"assets/', '"' + prefix + 'assets/', s)
+              s = re.sub(r"'assets/", "'" + prefix + "assets/", s)
+
+              with open(path, 'w', encoding='utf-8') as f:
+                  f.write(s)
+
+          for root, _, files in os.walk(stage):
+              for fn in files:
+                  if fn.endswith('.html'):
+                      rewrite_file(os.path.join(root, fn))
+
+          print('rewrote html asset refs to', prefix)
+          PY
+
+          # Upload HTML last, keep release folders intact
+          ./azcopy sync "$STAGE" "${BASE_URL}/${SAS}" --recursive=true \
+            --exclude-path "_next;assets;releases" \
+            --delete-destination=true
+
+          echo "Done. Active HTML points to /${REL_PATH}..."
+
+      - name: Optional deployment summary
+        if: always()
+        run: |
+          echo "Staging deploy workflow finished with status: ${{ job.status }}"
