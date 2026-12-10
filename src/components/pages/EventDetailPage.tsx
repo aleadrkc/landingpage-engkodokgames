@@ -32,7 +32,7 @@ export default function EventDetailPage({ slug }: { slug: string }) {
       <EventJsonLd e={e} />
       <Container className="flex flex-col gap-7 pb-14 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/events/" className="font-extrabold underline underline-offset-4">← Event archive</Link>
+          <Link href="/events/" className="font-extrabold underline underline-offset-4">← All events</Link>
           <span className="rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-bold text-white">This event has passed.</span>
         </div>
         <div className="flex flex-wrap items-center gap-10">

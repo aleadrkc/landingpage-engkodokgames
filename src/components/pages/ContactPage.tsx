@@ -64,12 +64,8 @@ export default function ContactPage() {
 /** Reads ?brand= (static export: needs a Suspense boundary) and seeds the message. */
 function PrefilledForm() {
   const param = useSearchParams().get('brand');
-  let seed = '';
-  if (param === 'bushiroad') seed = 'I am looking for an older Bushiroad release: ';
-  else {
-    const match = brands.find((b) => b.id === param);
-    if (match) seed = `I would like to ask about ${match.name}: `;
-  }
+  const match = brands.find((b) => b.id === param);
+  const seed = match ? `I would like to ask about ${match.name}: ` : '';
   return <EnquiryForm key={param ?? 'none'} initialMessage={seed} />;
 }
 

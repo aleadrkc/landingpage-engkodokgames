@@ -12,11 +12,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: key === "" ? ("weekly" as const) : ("monthly" as const),
     priority: key === "" ? 1 : 0.8,
   }));
-  const archive = events.map((e) => ({
+  const eventPages = events.map((e) => ({
     url: `${SITE_URL}${e.path}`,
     lastModified: LAST_MOD,
     changeFrequency: "yearly" as const,
     priority: 0.3,
   }));
-  return [...main, ...archive];
+  return [...main, ...eventPages];
 }

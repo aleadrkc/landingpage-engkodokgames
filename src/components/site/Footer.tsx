@@ -4,8 +4,8 @@ import { Img } from './Img';
 const explore = [
   { label: 'Brands', href: '/product/' },
   { label: 'Inventory ↗', href: INVENTORY_URL, external: true },
-  { label: 'News archive', href: '/news/' },
-  { label: 'Event archive', href: '/events/' },
+  { label: 'News', href: '/news/' },
+  { label: 'Events', href: '/events/' },
 ];
 const companyLinks = [
   { label: 'About', href: '/about/' },

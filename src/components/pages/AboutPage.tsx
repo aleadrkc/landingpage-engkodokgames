@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { archiveLines, company } from '@/lib/site';
+import { company } from '@/lib/site';
 import { Img } from '@/components/site/Img';
-import { Container, SectionHeading, SiteShell } from '@/components/site/ui';
+import { Container, SiteShell } from '@/components/site/ui';
 
 export default function AboutPage() {
   return (
@@ -32,25 +32,6 @@ export default function AboutPage() {
         </p>
       </Container>
 
-      <Container className="flex flex-wrap items-center gap-10 py-[72px]">
-        <div className="flex min-w-0 flex-[1.2_1_480px] flex-col">
-          <SectionHeading num="02" title="Our trading card history" />
-          <p className="m-0 max-w-[620px] text-[17px] leading-[1.7] text-muted">
-            Some retailers first knew us through Cardfight!! Vanguard and Weiss Schwarz. We previously distributed Bushiroad products in Malaysia and still hold limited inventory from that period. Retailers looking for an older release are welcome to enquire.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3.5">
-            <Link href="/product/" className="btn btn-pop lift">Explore our brands</Link>
-            <Link href="/retailer/" className="btn btn-light lift">Become a retailer</Link>
-          </div>
-        </div>
-        <div className="grid min-w-0 flex-[1_1_320px] gap-4">
-          {archiveLines.map((l) => (
-            <div key={l.id} className="grid h-[104px] place-items-center rounded-[18px] border-2 border-ink bg-card p-4">
-              <Img src={l.logo} alt={`${l.name} logo`} className="max-h-[68px] max-w-[200px] object-contain" />
-            </div>
-          ))}
-        </div>
-      </Container>
     </SiteShell>
   );
 }

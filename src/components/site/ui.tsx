@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ArchiveProduct, EventItem } from '@/lib/site';
+import type { EventItem } from '@/lib/site';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Img } from './Img';
@@ -84,24 +84,6 @@ export function SearchField({ id, label, value, onChange, placeholder }: { id: s
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="m-0 rounded-2xl border-2 border-dashed border-ink bg-ground px-6 py-10 text-center text-base font-semibold text-muted">{children}</p>;
-}
-
-export function ArchiveProductCard({ item }: { item: ArchiveProduct }) {
-  const Tag = item.href ? 'a' : 'article';
-  return (
-    <Tag {...(item.href ? { href: item.href } : {})} className={`flex h-full flex-col overflow-hidden rounded-[18px] border-2 border-ink bg-card shadow-ink ${item.href ? 'lift' : ''}`}>
-      <span className="flex items-center justify-between gap-2 border-b-2 border-ink px-3.5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em]" style={{ background: item.band }}>
-        {item.game}
-        <span className="whitespace-nowrap rounded-full border-[1.5px] border-ink bg-card px-2.5 py-0.5 text-[11px]">Limited stock</span>
-      </span>
-      <Img src={item.image} alt={item.name} className="aspect-[16/10] w-full border-b-2 border-ink object-cover" />
-      <span className="flex-1 px-4 pb-1.5 pt-4 text-lg font-extrabold leading-tight">{item.name}</span>
-      <span className="flex justify-between gap-2 px-4 pb-4 text-sm text-muted">
-        {item.line}
-        {item.href ? <span className="font-extrabold text-ink underline underline-offset-4">Details →</span> : null}
-      </span>
-    </Tag>
-  );
 }
 
 export function EventCard({ event }: { event: EventItem }) {
