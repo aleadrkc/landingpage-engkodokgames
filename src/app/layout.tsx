@@ -22,8 +22,6 @@ const TITLE = `${company.name} – Toy, Collectible & Anime Merchandise Distribu
 const DEFAULT_DESC =
   "Engkodok Games is a Malaysian wholesale distributor in Bangsar South, Kuala Lumpur, supplying nanoblock, Nailoong, Kakawow, Heydolls, Letogoods, Hobbycase and Kadokawa anime merchandise to retailers nationwide.";
 const OG_IMAGE = company.logo;
-const ICON =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314121F'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-size='15' font-weight='800' fill='%23FFE100'%3EEG%3C/text%3E%3C/svg%3E";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -39,7 +37,6 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DEFAULT_DESC, images: [OG_IMAGE] },
-  icons: { icon: ICON },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

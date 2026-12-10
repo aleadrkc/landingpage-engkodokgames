@@ -144,4 +144,13 @@ export const allRouteKeys: string[] = [
 export type HeroSlide = { img: string; game: string; band: string; kind: string; title: string; note: string };
 
 /** The slider stays on the home page. Add slides here to fill it. */
-export const heroSlides: HeroSlide[] = [];
+export const heroSlides: HeroSlide[] = [
+  {
+    img: '/images/responsive/307033505_515019567300167_4558219091365422579_n-1280.webp',
+    game: 'Engkodok Games',
+    band: '#FFE100',
+    kind: 'Featured',
+    title: 'Welcome to Engkodok Games',
+    note: 'Malaysian wholesale distributor of toys, collectibles and anime merchandise.',
+  },
+];
